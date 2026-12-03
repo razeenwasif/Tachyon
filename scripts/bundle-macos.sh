@@ -24,10 +24,13 @@ cp "$bin" "$app/Contents/MacOS/tachyon"
 # Shell integration scripts, found at Contents/Resources/shell at runtime.
 cp -R shell "$app/Contents/Resources/shell"
 
-# --- icon: render the SVG masters with Quick Look, then build an .icns ---
+# --- icon: render the SVG masters with AppKit, then build an .icns ---
+# (Not Quick Look: its thumbnails are opaque, which put white corners on the icon.)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-qlmanage -t -s 1024 -o "$work" assets/icon/tachyon.svg assets/icon/tachyon-small.svg >/dev/null 2>&1
+for svg in assets/icon/tachyon.svg assets/icon/tachyon-small.svg; do
+    swift scripts/svg2png.swift "$svg" "$work/${svg:t}.png" 1024
+done
 big=$work/tachyon.svg.png
 small=$work/tachyon-small.svg.png
 [[ -f "$big" && -f "$small" ]] || { echo "could not render the icon SVGs" >&2; exit 1; }
